@@ -232,3 +232,111 @@ CREATE TRIGGER trg_auditar_cambios_prestamo
     AFTER INSERT OR UPDATE OR DELETE ON biblioteca.prestamo
     FOR EACH ROW
     EXECUTE FUNCTION auditar_cambios_prestamo();
+
+-- =====================================================================
+-- Procedimiento registrar_devolucion y 
+-- Trigger de validación de condición física del ejemplar y rol del bibliotecario
+-- =====================================================================
+
+SET search_path TO biblioteca, public;
+
+-- Procedimiento: registrar_devolucion
+-- Cierra un préstamo abierto registrando su fecha real de devolución.
+-- Reglas implementadas:
+--   1. El préstamo debe existir.
+--   2. El préstamo debe estar abierto (fecha_real IS NULL).
+--   3. La fecha de devolución no puede ser anterior a la fecha de préstamo.
+CREATE OR REPLACE PROCEDURE registrar_devolucion(
+    p_id_prestamo varchar,
+    p_fecha_real  date DEFAULT CURRENT_DATE
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_fecha_prestamo date;
+    v_fecha_pactada  date;
+    v_fecha_real     date;
+    v_dias_mora      integer;
+BEGIN
+    -- regla 1: verificar existencia y obtener datos del préstamo
+    SELECT p."fecha_prestamo", p."fecha_pactada", p."fecha_real"
+    INTO   v_fecha_prestamo, v_fecha_pactada, v_fecha_real
+    FROM   biblioteca.prestamo p
+    WHERE  p."id_prestamo" = p_id_prestamo;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El préstamo % no existe en el sistema.', p_id_prestamo;
+    END IF;
+
+    -- regla 2: impedir devolver un préstamo ya cerrado
+    IF v_fecha_real IS NOT NULL THEN
+        RAISE EXCEPTION 'El préstamo % ya fue devuelto el %.', p_id_prestamo, v_fecha_real;
+    END IF;
+
+    -- regla 3: coherencia cronológica
+    IF p_fecha_real < v_fecha_prestamo THEN
+        RAISE EXCEPTION 'La fecha de devolución (%) no puede ser anterior a la fecha de préstamo (%).',
+                        p_fecha_real, v_fecha_prestamo;
+    END IF;
+
+    UPDATE biblioteca.prestamo
+    SET    "fecha_real" = p_fecha_real
+    WHERE  "id_prestamo" = p_id_prestamo;
+
+    v_dias_mora := GREATEST(0, p_fecha_real - v_fecha_pactada);
+
+    IF v_dias_mora > 0 THEN
+        RAISE NOTICE 'Devolución del préstamo % registrada el % (con % días de mora).',
+                     p_id_prestamo, p_fecha_real, v_dias_mora;
+    ELSE
+        RAISE NOTICE 'Devolución del préstamo % registrada a tiempo el %.',
+                     p_id_prestamo, p_fecha_real;
+    END IF;
+END;
+$$;
+
+
+-- Trigger BEFORE: trg_validar_condicion_y_rol_prestamo
+-- Reglas de negocio (validación entre tablas que no cabe en un CHECK):
+--   1. No se puede prestar un ejemplar en estado 'dañado' o 'en reparación'.
+--   2. Solo un usuario con rol 'BIBLIO' o 'ADMIN' puede figurar como bibliotecario.
+CREATE OR REPLACE FUNCTION validar_condicion_y_rol_prestamo()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_estado_ejemplar varchar;
+    v_rol_biblio      varchar;
+BEGIN
+    -- 1. Verificar condición física del ejemplar
+    SELECT e."estado"
+    INTO   v_estado_ejemplar
+    FROM   biblioteca.ejemplar e
+    WHERE  e."ISBN" = NEW."ISBN"
+      AND  e."num_ejemplar" = NEW."num_ejemplar";
+
+    IF FOUND AND v_estado_ejemplar NOT IN ('bueno', 'regular') THEN
+        RAISE EXCEPTION 'Rechazado por trigger: el ejemplar (%, %) está en estado "%" y no puede prestarse.',
+                        NEW."ISBN", NEW."num_ejemplar", v_estado_ejemplar;
+    END IF;
+
+    -- 2. Verificar que quien autoriza tenga rol de bibliotecario o administrador
+    SELECT u."id_rol"
+    INTO   v_rol_biblio
+    FROM   biblioteca.usuario u
+    WHERE  u."id_usuario" = NEW."id_bibliotecario";
+
+    IF FOUND AND v_rol_biblio NOT IN ('BIBLIO', 'ADMIN') THEN
+        RAISE EXCEPTION 'Rechazado por trigger: el usuario % tiene rol "%" y no está autorizado para registrar préstamos.',
+                        NEW."id_bibliotecario", v_rol_biblio;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validar_condicion_y_rol_prestamo ON biblioteca.prestamo;
+CREATE TRIGGER trg_validar_condicion_y_rol_prestamo
+    BEFORE INSERT ON biblioteca.prestamo
+    FOR EACH ROW
+    EXECUTE FUNCTION validar_condicion_y_rol_prestamo();
