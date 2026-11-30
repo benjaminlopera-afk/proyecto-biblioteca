@@ -15,8 +15,8 @@
 | Rama principal | `main` |
 | Motor de base de datos | PostgreSQL 16 (`postgres:16`), BD `curso`, esquema `biblioteca` |
 | Administrador web | pgAdmin 4 (`http://localhost:5050`) |
-| Estado actual | **Hito 3 completado** — Esquema normalizado en **FNBC** (S14 – S20) |
-| Última actualización | 20/11/2026 |
+| Estado actual | **Hito 4 completado** —  Programacion procedimientos y triggers (S22) |
+| Última actualización | 30/11/2026 |
 
 ---
 
@@ -171,3 +171,35 @@ LIMIT 1;
 | **Análisis `S18`** | Formalización de claves candidatas y dependencias funcionales en `Entregas/S18/S18-dependencias.md`. |
 | **Hito 2 (`S14–S16`)** | Esquema inicial, scripts ETL (`S14-carga-*`, `S15-carga-prestamos.sql`), datasets semilla/propios y reportes SQL (`S15-reportes.sql`). |
 ```
+
+---
+
+## 5. Lógica en la base de datos (Hito 4)
+
+Se implementaron funciones, un procedimiento y triggers con propósito real sobre el esquema `biblioteca`. Los archivos fuentes están en `postgres/scripts/programacion.sql` y se replican en `postgres/init/03_programacion.sql` para que una base vacía los incluya al iniciarse.
+
+### Objetos implementados
+
+| Objeto | Tipo | Tabla / Evento | Regla que implementa |
+|---|---|---|---|
+| `usuario_tiene_mora()` | Función (apoyo) | `prestamo` | Define si un usuario tiene préstamos vencidos o devueltos tarde (mora). |
+| `prestamos_abiertos_usuario()` | Función (apoyo) | `prestamo` | Cuenta los préstamos abiertos (`fecha_real IS NULL`) de un usuario. |
+| `registrar_prestamo()` | Procedimiento | `prestamo` | Registra un préstamo validando: ejemplar existe, ejemplar sin préstamo abierto, usuario existe, usuario no en mora, bibliotecario existe, fecha pactada ≥ fecha de préstamo. |
+| `trg_validar_prestamo_negocio` | Trigger `BEFORE` | `prestamo` `INSERT` | Impide registrar un préstamo si el usuario está en mora o ya tiene ≥ 3 préstamos abiertos. |
+| `trg_auditar_cambios_prestamo` | Trigger `AFTER` | `prestamo` `INSERT/UPDATE/DELETE` | Escribe en `auditoria_prestamo` trazabilidad de cambios (acción, usuario, fechas antes/después, sesión). |
+| `auditoria_prestamo` | Tabla | — | Almacena el registro de auditoría de préstamos. |
+
+### Ejecución
+
+El archivo es idempotente (`CREATE OR REPLACE` + `DROP TRIGGER IF EXISTS`), por lo que puede correrse varias veces:
+
+```bash
+docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
+```
+
+### Evidencia
+
+Se adjuntan pantallazos/video donde se observa:
+- Ejecución exitosa de `registrar_prestamo` con datos válidos.
+- Rechazo del trigger `trg_validar_prestamo_negocio` al intentar prestar a un usuario en mora o con máximo de préstamos abiertos.
+- Inserción automática en `auditoria_prestamo` tras un `INSERT`/`UPDATE`/`DELETE` en `prestamo` (consulta antes y después).
