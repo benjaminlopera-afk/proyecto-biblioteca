@@ -89,6 +89,26 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  
+  node:
+    image: node:22-alpine
+    container_name: biblioteca_node
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: curso
+      PORT: 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "npm install && npm run dev"
 
 volumes:
   postgres_data:
