@@ -6,4 +6,7 @@ Thumbs.db
 .idea/
 *.docx
 *.pdf
+
+api/node_modules/
+.env
 *.dump

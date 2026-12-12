@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Proyecto Biblioteca · Grupo 05</title>
+  <link rel="stylesheet" href="estilos.css" />
+</head>
+<body>
+  <div id="aviso" role="status" hidden></div>
+
+  <section id="entrada">
+    <form id="login" class="tarjeta">
+      <h1>Biblioteca</h1>
+      <p>Entra con tu correo para consultar el catálogo o gestionar préstamos.</p>
+      <label>Correo <input name="correo" type="email" autocomplete="username" required /></label>
+      <label>Contraseña <input name="contrasena" type="password" autocomplete="current-password" required /></label>
+      <button class="primario">Iniciar sesión</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header>
+      <strong class="marca">Biblioteca · Grupo 05</strong>
+      <span id="quien"></span>
+      <button id="salir" class="enlace">Cerrar sesión</button>
+    </header>
+    <nav id="menu" aria-label="Secciones"></nav>
+    <main>
+      <h2 id="titulo"></h2>
+      <div id="contenido"></div>
+    </main>
+  </div>
+ 
+  <script src="app.js"></script>
+</body>
+</html>
