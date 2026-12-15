@@ -149,3 +149,14 @@ VALUES (
   crypt('admin123', gen_salt('bf'))
 )
 ON CONFLICT ("id_usuario") DO NOTHING;
+-- Lector de prueba para acceso al catálogo
+INSERT INTO biblioteca.usuario ("id_usuario", "id_rol", "nombre", "correo", "telefono", "contrasena")
+VALUES (
+  'LECTOR-001',
+  'LECTOR',
+  'Lector de Prueba',
+  'lector@test-biblioteca.edu',
+  '3100000001',
+  crypt('lector123', gen_salt('bf'))
+)
+ON CONFLICT ("id_usuario") DO NOTHING;
