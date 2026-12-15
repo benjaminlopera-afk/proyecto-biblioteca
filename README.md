@@ -17,7 +17,7 @@
 | API REST y documentación | Node.js 22 + Express 5 (`http://localhost:3000`) · Scalar OpenAPI (`http://localhost:3000/docs`) |
 | Interfaz web (GUI) | Aplicación SPA en HTML/CSS/JS servida en `http://localhost:3000/` |
 | Administrador web BD | pgAdmin 4 (`http://localhost:5050`) |
-| Estado actual | **Hito 5 completado** — Roles granulares (`g05_*`), API REST multi-pool, interfaz web y respaldo lógico (`S25`) |
+| Estado actual | **Hito 5 completado (`S25`–`S26`)** — Roles granulares (`g05_*`), API REST multi-pool, interfaz web y respaldo lógico |
 | Última actualización | 12/12/2026 |
 
 ---
@@ -73,14 +73,15 @@ proyecto-biblioteca/
     └── S25/
         └── S25-permisos-backup.md          # Matriz de permisos, evidencias SQL y guía de backup/restore
 
----
+```
 
+---
 ## 2. Guía paso a paso: despliegue y ejecución
 
 ### Paso 1 · Clonar el repositorio y levantar todos los contenedores
 
 ```bash
-git clone [https://github.com/benjaminlopera-afk/proyecto-biblioteca.git](https://github.com/benjaminlopera-afk/proyecto-biblioteca.git)
+git clone https://github.com/benjaminlopera-afk/proyecto-biblioteca.git
 cd proyecto-biblioteca
 
 # Levantar PostgreSQL, pgAdmin, MongoDB y la API/GUI en Node.js
@@ -119,15 +120,14 @@ API en http://localhost:3000  ·  documentación en http://localhost:3000/docs
 
 Cada petición autenticada se enruta al pool de PostgreSQL correspondiente al perfil del usuario:
 
-| Perfil API | Rol PostgreSQL | Vistas en la GUI (`http://localhost:3000/`) | Endpoints principales |
-| --- | --- | --- | --- |
-| **Lector** | `g05_lector` | Catálogo, Mis préstamos | `GET /catalogo`, `GET /mis-prestamos` |
-| **Bibliotecario** | `g05_bibliotecario` | Catálogo, Préstamos, Registrar préstamo | `GET /catalogo`, `GET/POST /prestamos`, `PATCH /prestamos/:id/devolucion`, `POST /api/libros`, `POST /api/ejemplares`, `PATCH /api/ejemplares/:isbn/:num/estado`, `GET/POST /api/lectores` |
-| **Administrador** | `g05_administrador` | Usuarios (listado, cambio de rol y alta) | `GET /roles`, `GET/POST /usuarios`, `PATCH /usuarios/:id/rol` |
-| **Auditor** | `g05_auditor` | Catálogo, Préstamos (solo lectura), Auditoría, Libros más prestados | `GET /catalogo`, `GET /prestamos`, `GET /auditoria`, `GET /reportes/libros-mas-prestados`, `GET /api/reportes/*` |
-| *(Login)* | `g05_autenticador` | Pantalla de inicio de sesión | `POST /login` (invoca `biblioteca.usuario_para_login` `SECURITY DEFINER`) |
+| Perfil API | Rol PostgreSQL | Credencial de prueba | Vistas en la GUI (`http://localhost:3000/`) | Endpoints principales |
+| :--- | :--- | :--- | :--- | :--- |
+| **Lector** | `g05_lector` | `lector@gmail.com` / `lector123` | Inicio, Catálogo, Mis préstamos | `GET /catalogo`, `GET /mis-prestamos` |
+| **Bibliotecario** | `g05_bibliotecario` | `biblioteca@gmail.com` / `biblio123` | Inicio, Catálogo, Préstamos, Lectores, Inventario | `GET /catalogo`, `GET/POST /prestamos`, `PATCH /prestamos/:id/devolucion`, `POST /api/libros`, `POST /api/ejemplares`, `PATCH /api/ejemplares/:isbn/:num/estado`, `GET/POST /api/lectores` |
+| **Administrador** | `g05_administrador` | `admin@gmail.com` / `admin123` | Inicio, Usuarios y roles | `GET /roles`, `GET/POST /usuarios`, `PATCH /usuarios/:id/rol` |
+| **Auditor** | `g05_auditor` | `auditor@gmail.com` / `auditor123` | Inicio, Catálogo, Préstamos, Libros más prestados, Usuarios en mora, Ocupación por categoría, Actividad de bibliotecarios, Auditoría de préstamos | `GET /catalogo`, `GET /prestamos`, `GET /auditoria`, `GET /reportes/libros-mas-prestados`, `GET /api/reportes/*` |
+| *(Login)* | `g05_autenticador` | *(Público)* | Pantalla de inicio de sesión | `POST /login` (invoca `biblioteca.usuario_para_login` `SECURITY DEFINER`) |
 
-> **Credencial de prueba (Bibliotecario):** correo `biblioteca@gmail.com` · contraseña `admin123`.
 
 ---
 
@@ -209,7 +209,7 @@ docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
 #### C. Comprobación del esquema en FNBC desde pgAdmin (`http://localhost:5050`)
 
 1. Abre **`http://localhost:5050`** (si solicita acceso: `admin@curso.com` / `curso`).
-2. Despliega **Servers → postgres** (contraseña: `curso`) **→ Databases → `curso**`, abre **Query Tool** y ejecuta:
+2. Despliega **Servers → postgres** (contraseña: `curso`) **→ Databases → `curso`**, abre **Query Tool** y ejecuta:
 
 ```sql
 -- 1. Confirmar que prestamo está en FNBC (sin columna derivada estado_mora)
@@ -268,4 +268,3 @@ GROUP BY estado;
 
 ```
 
-```

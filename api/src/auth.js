@@ -38,7 +38,7 @@ export const rutasAuth = Router();
  *             required: [correo, contrasena]
  *             properties:
  *               correo: { type: string, example: biblioteca@gmail.com }
- *               contrasena: { type: string, example: admin123 }
+ *               contrasena: { type: string, example: biblio123 }
  *     responses:
  *       200:
  *         description: Sesión iniciada
