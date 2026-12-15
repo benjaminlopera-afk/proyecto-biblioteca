@@ -29,12 +29,12 @@ SET search_path TO carga;
 CREATE SCHEMA IF NOT EXISTS carga;
 
 CREATE TABLE IF NOT EXISTS carga.rechazo_carga (
-    id        serial      PRIMARY KEY,
-    archivo   text        NOT NULL,
-    linea     integer     NOT NULL,
-    contenido text,
-    motivo    text        NOT NULL,
-    fecha     timestamptz NOT NULL DEFAULT now()
+    id_rechazo     integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    archivo        text        NOT NULL,
+    linea          integer     NOT NULL,
+    contenido      text        NOT NULL,
+    motivo         text        NOT NULL,
+    fecha_registro timestamp   DEFAULT current_timestamp
 );
 
 -- Una fila por línea del archivo, sin interpretar. n = número de línea.

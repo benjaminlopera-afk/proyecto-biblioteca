@@ -1,4 +1,25 @@
+\set ON_ERROR_STOP on
+
+\if :{?archivo}
+\else
+  \set archivo '/scripts/datos/prestamos_semilla.csv'
+\endif
+
 CREATE SCHEMA IF NOT EXISTS carga;
+
+CREATE TABLE IF NOT EXISTS carga.rechazo_carga (
+    id_rechazo     integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    archivo        text        NOT NULL,
+    linea          integer     NOT NULL,
+    contenido      text        NOT NULL,
+    motivo         text        NOT NULL,
+    fecha_registro timestamp   DEFAULT current_timestamp
+);
+
+CREATE TABLE IF NOT EXISTS carga.stg_linea (
+    n     integer GENERATED ALWAYS AS IDENTITY,
+    linea text
+);
 
 CREATE TABLE IF NOT EXISTS carga.stg_prestamo (
     linea_csv      integer,
@@ -14,6 +35,8 @@ CREATE TABLE IF NOT EXISTS carga.stg_prestamo (
     estado_mora    text,
     motivo         text
 );
+
+BEGIN;
 
 TRUNCATE carga.stg_linea RESTART IDENTITY;
 TRUNCATE carga.stg_prestamo;
