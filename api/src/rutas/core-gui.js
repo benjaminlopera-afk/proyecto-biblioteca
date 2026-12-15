@@ -12,6 +12,11 @@ export const rutasCoreGui = Router();
  *   get:
  *     tags: [Catálogo]
  *     summary: Consultar catálogo con ejemplares disponibles
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         schema: { type: string }
+ *         description: Filtro opcional por título, autor, categoría o ISBN
  *     responses:
  *       200: { description: Lista de libros del catálogo }
  */
@@ -37,6 +42,7 @@ rutasCoreGui.get('/catalogo', requiere('lector', 'bibliotecario', 'auditor'), as
  *     summary: Consultar historial de préstamos del lector autenticado
  *     responses:
  *       200: { description: Préstamos propios }
+ *       403: { $ref: '#/components/responses/Prohibido' }
  */
 rutasCoreGui.get('/mis-prestamos', requiere('lector'), async (req, res) => {
   const { rows } = await req.db.query(
@@ -54,8 +60,33 @@ rutasCoreGui.get('/mis-prestamos', requiere('lector'), async (req, res) => {
  *   get:
  *     tags: [Préstamos]
  *     summary: Listar todos los préstamos con cálculo de mora
+ *     parameters:
+ *       - in: query
+ *         name: abiertos
+ *         schema: { type: boolean }
+ *         description: Si es true, filtra solo préstamos sin devolver
  *     responses:
  *       200: { description: Listado de préstamos }
+ *   post:
+ *     tags: [Préstamos]
+ *     summary: Registrar préstamo mediante procedimiento almacenado
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [id_prestamo, ISBN, num_ejemplar, id_usuario, fecha_pactada]
+ *             properties:
+ *               id_prestamo: { type: string, example: "PREST-901" }
+ *               ISBN: { type: string, example: "9788420471839" }
+ *               num_ejemplar: { type: string, example: "1" }
+ *               id_usuario: { type: string, example: "1000000001" }
+ *               fecha_pactada: { type: string, format: date, example: "2026-12-29" }
+ *     responses:
+ *       201: { description: Préstamo creado }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ *       422: { $ref: '#/components/responses/ReglaNegocio' }
  */
 rutasCoreGui.get('/prestamos', requiere('bibliotecario', 'auditor'), async (req, res) => {
   const soloAbiertos = req.query.abiertos === 'true';
@@ -66,16 +97,6 @@ rutasCoreGui.get('/prestamos', requiere('bibliotecario', 'auditor'), async (req,
   res.json(rows);
 });
 
-/**
- * @openapi
- * /prestamos:
- *   post:
- *     tags: [Préstamos]
- *     summary: Registrar préstamo mediante procedimiento almacenado
- *     responses:
- *       201: { description: Préstamo creado }
- *       422: { $ref: '#/components/responses/ReglaNegocio' }
- */
 rutasCoreGui.post('/prestamos', requiere('bibliotecario'), async (req, res) => {
   const {
     id_prestamo,
@@ -115,6 +136,7 @@ rutasCoreGui.post('/prestamos', requiere('bibliotecario'), async (req, res) => {
  *         schema: { type: string }
  *     responses:
  *       200: { description: Devolución registrada }
+ *       403: { $ref: '#/components/responses/Prohibido' }
  *       422: { $ref: '#/components/responses/ReglaNegocio' }
  */
 rutasCoreGui.patch('/prestamos/:id/devolucion', requiere('bibliotecario'), async (req, res) => {
@@ -128,11 +150,53 @@ rutasCoreGui.patch('/prestamos/:id/devolucion', requiere('bibliotecario'), async
 
 // --- ADMINISTRADOR ---
 
+/**
+ * @openapi
+ * /roles:
+ *   get:
+ *     tags: [Administración]
+ *     summary: Listar roles disponibles en el sistema
+ *     responses:
+ *       200: { description: Lista de roles }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ */
 rutasCoreGui.get('/roles', requiere('administrador', 'bibliotecario'), async (req, res) => {
   const { rows } = await req.db.query('SELECT "id_rol", "nombre_rol" FROM biblioteca.rol');
   res.json(rows);
 });
 
+/**
+ * @openapi
+ * /usuarios:
+ *   get:
+ *     tags: [Administración]
+ *     summary: Listar usuarios sin exponer contraseñas
+ *     responses:
+ *       200: { description: Lista de usuarios }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ *   post:
+ *     tags: [Administración]
+ *     summary: Crear cuenta de usuario con contraseña hasheada
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [id_usuario, id_rol, nombre, correo, contrasena]
+ *             properties:
+ *               id_usuario: { type: string, example: "BIBLIO-002" }
+ *               id_rol: { type: string, example: "BIBLIO" }
+ *               nombre: { type: string, example: "Pedro Bibliotecario" }
+ *               correo: { type: string, example: "pedro@biblioteca.edu.co" }
+ *               telefono: { type: string, example: "3001112233" }
+ *               contrasena: { type: string, example: "claveSegura2026" }
+ *     responses:
+ *       201: { description: Usuario creado }
+ *       400: { $ref: '#/components/responses/Invalido' }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ *       409: { $ref: '#/components/responses/Conflicto' }
+ */
 rutasCoreGui.get('/usuarios', requiere('administrador'), async (req, res) => {
   const { rows } = await req.db.query(
     'SELECT "id_usuario", "id_rol", "nombre", "correo", "telefono" FROM biblioteca.usuario ORDER BY "nombre"'
@@ -154,6 +218,31 @@ rutasCoreGui.post('/usuarios', requiere('administrador'), async (req, res) => {
   res.status(201).json({ mensaje: `Usuario ${id_usuario} creado correctamente` });
 });
 
+/**
+ * @openapi
+ * /usuarios/{id}/rol:
+ *   patch:
+ *     tags: [Administración]
+ *     summary: Cambiar el rol de un usuario existente
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [id_rol]
+ *             properties:
+ *               id_rol: { type: string, example: "AUDITOR" }
+ *     responses:
+ *       200: { description: Rol actualizado }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ *       404: { $ref: '#/components/responses/NoEncontrado' }
+ */
 rutasCoreGui.patch('/usuarios/:id/rol', requiere('administrador'), async (req, res) => {
   const { id_rol } = req.body ?? {};
   const { rowCount } = await req.db.query(
@@ -168,6 +257,16 @@ rutasCoreGui.patch('/usuarios/:id/rol', requiere('administrador'), async (req, r
 
 // --- AUDITOR ---
 
+/**
+ * @openapi
+ * /auditoria:
+ *   get:
+ *     tags: [Reportes - Auditoría]
+ *     summary: Consultar últimos 100 registros de auditoría de préstamos
+ *     responses:
+ *       200: { description: Registros de auditoría }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ */
 rutasCoreGui.get('/auditoria', requiere('auditor'), async (req, res) => {
   const { rows } = await req.db.query(
     'SELECT * FROM biblioteca.auditoria_prestamo ORDER BY id_auditoria DESC LIMIT 100'
@@ -175,6 +274,16 @@ rutasCoreGui.get('/auditoria', requiere('auditor'), async (req, res) => {
   res.json(rows);
 });
 
+/**
+ * @openapi
+ * /reportes/libros-mas-prestados:
+ *   get:
+ *     tags: [Reportes - Auditoría]
+ *     summary: Ranking de libros más prestados
+ *     responses:
+ *       200: { description: Libros más prestados }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ */
 rutasCoreGui.get('/reportes/libros-mas-prestados', requiere('auditor'), async (req, res) => {
   const { rows } = await req.db.query(
     'SELECT * FROM biblioteca.vista_reporte_libros_mas_prestados'

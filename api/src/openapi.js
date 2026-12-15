@@ -1,55 +1,51 @@
 // Documentación OpenAPI 3: swagger-jsdoc arma el documento a partir de esta
 // definición general y de los comentarios @openapi de cada ruta. Scalar
 // (en app.js) lo muestra como una página interactiva en /docs.
-import swaggerJSDoc from 'swagger-jsdoc';
-import { fileURLToPath } from 'node:url';
+import swaggerJsdoc from 'swagger-jsdoc';
 
-const archivos = [
-  fileURLToPath(new URL('./auth.js', import.meta.url)),
-  fileURLToPath(new URL('./rutas/*.js', import.meta.url)),
-];
-
-const error = {
-  type: 'object',
-  properties: {
-    error: { type: 'string' },
-    detalle: { type: 'string' },
-  },
-};
-
-function respuesta(descripcion) {
-  return {
-    description: descripcion,
-    content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
-  };
-}
-
-export const especificacion = swaggerJSDoc({
+const opciones = {
   definition: {
     openapi: '3.0.3',
     info: {
-      title: 'API Proyecto Biblioteca · Grupo 05',
+      title: 'API REST - Sistema de Gestión de Biblioteca (Grupo 05)',
       version: '1.0.0',
-      description:
-        'API REST multi-pool por rol sobre el esquema `biblioteca`. ' +
-        'Inicia sesión en `POST /login` (ej. `biblioteca@gmail.com` / `admin123`) y usa el token como Bearer.',
+      description: 'API REST del Hito 5 con control de acceso basado en roles de PostgreSQL (g05_*), contraseñas con bcrypt y consultas parametrizadas.',
     },
-    servers: [{ url: '/' }],
-    security: [{ token: [] }],
+    servers: [
+      { url: 'http://localhost:3000', description: 'Servidor local Docker' },
+    ],
     components: {
       securitySchemes: {
-        token: { type: 'http', scheme: 'bearer' },
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'Token',
+        },
       },
-      schemas: { Error: error },
       responses: {
-        Invalido: respuesta('Datos inválidos (400)'),
-        NoAutenticado: respuesta('Falta iniciar sesión o credenciales inválidas (401)'),
-        Prohibido: respuesta('El perfil no puede hacer esta operación (403)'),
-        NoEncontrado: respuesta('No existe (404)'),
-        Conflicto: respuesta('Choca con datos existentes (409)'),
-        ReglaNegocio: respuesta('Viola una regla de negocio de la base de datos (422)'),
+        Invalido: {
+          description: 'Datos mal formados o parámetros inválidos (400)',
+        },
+        NoAutenticado: {
+          description: 'Token faltante o sesión inválida (401)',
+        },
+        Prohibido: {
+          description: 'El perfil autenticado no tiene permisos para esta operación (403)',
+        },
+        NoEncontrado: {
+          description: 'Recurso no encontrado (404)',
+        },
+        Conflicto: {
+          description: 'Violación de llave única o referencia (409)',
+        },
+        ReglaNegocio: {
+          description: 'Regla de negocio violada en la base de datos (422)',
+        },
       },
     },
+    security: [{ bearerAuth: [] }],
   },
-  apis: archivos,
-});
+  apis: ['./src/auth.js', './src/rutas/*.js'],
+};
+
+export const especificacion = swaggerJsdoc(opciones);
