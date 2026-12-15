@@ -151,9 +151,13 @@ docker compose exec postgres psql -U curso -d curso -f /scripts/pruebas-permisos
 
 #### C. Respaldo lógico (`pg_dump -Fc`), inspección de ACL y restauración de prueba
 
+> **Nota:** Como `/scripts` está montado en modo solo lectura (`:ro`) y la redirección `>` en PowerShell altera la codificación binaria de los respaldos personalizados (`-Fc`), el archivo `.dump` se genera en `/tmp` dentro del contenedor y se copia al host con `docker compose cp`.
+
 ```bash
-# 1. Generar respaldo en formato personalizado (excluido de Git por *.dump)
-docker compose exec postgres pg_dump -U curso -d curso -Fc -f /scripts/biblioteca_g05.dump
+# 1. Generar respaldo en formato personalizado dentro de /tmp y copiarlo al host (excluido de Git por *.dump)
+docker compose exec postgres pg_dump -U curso -d curso -Fc -f /tmp/biblioteca_g05.dump
+docker compose cp postgres:/tmp/biblioteca_g05.dump ./postgres/scripts/biblioteca_g05.dump
+docker compose exec postgres rm /tmp/biblioteca_g05.dump
 
 # 2. Listar objetos y privilegios (ACL) incluidos en el respaldo
 docker compose exec postgres pg_restore -l /scripts/biblioteca_g05.dump
@@ -165,9 +169,6 @@ docker compose exec -T postgres psql -U curso -d copia_restore -c "SELECT count(
 docker compose exec -T postgres psql -U curso -d curso -c "DROP DATABASE copia_restore;"
 
 ```
-
----
-
 ### Paso 4 · Ejecutar cargas masivas ETL, reportes y comprobaciones SQL (Hitos 2, 3 y 4)
 
 #### A. Cargas masivas ETL con manejo de rechazos
