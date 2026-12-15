@@ -101,7 +101,7 @@ async function nuevoPrestamo() {
 const nuevoLibro = () => formulario('Nuevo libro', [
   { n: 'isbn', l: 'ISBN (13 dígitos)', req: 1, x: 'pattern="[0-9]{13}" maxlength="13"' }, { n: 'titulo', l: 'Título', req: 1 },
   { n: 'id_categoria', l: 'Código de categoría', req: 1 }, { n: 'editorial', l: 'Editorial' },
-  { n: 'ano_publicacion', l: 'Ano de publicación', t: 'number', x: 'min="1450" max="2100"' }, { n: 'autores', l: 'Códigos de autor (separados por coma)' },
+  { n: 'ano_publicacion', l: 'Año de publicación', t: 'number', x: 'min="1450" max="2100"' }, { n: 'autores', l: 'Códigos de autor (separados por coma)' },
 ], async (d) => {
   const autores = (d.autores || '').split(',').map((a) => a.trim()).filter(Boolean);
   await api('/api/libros', 'POST', { ...d, ano_publicacion: d.ano_publicacion && +d.ano_publicacion, autores });
@@ -175,8 +175,14 @@ const vistas = {
   actividad: ['Actividad de bibliotecarios', 'Reportes', ['auditor'], reporte('/api/reportes/actividad-bibliotecarios', 'actividad-bibliotecarios')],
   auditoria: ['Auditoría de préstamos', 'Reportes', ['auditor'], reporte('/auditoria', 'auditoria')],
 };
-const acciones = { prestamo: nuevoPrestamo, lector: nuevoLector, libro: nuevoLibro, ejemplar: (b) => nuevoEjemplar(b?.dataset.ISBN), estado: cambiarEstado, usuario: nuevoUsuario };
-
+const acciones = {
+  prestamo: nuevoPrestamo,
+  lector: nuevoLector,
+  libro: nuevoLibro,
+  ejemplar: (b) => nuevoEjemplar(b?.dataset.isbn),
+  estado: cambiarEstado,
+  usuario: nuevoUsuario
+};
 async function mostrar(id, arg) {
   actual = id;
   Object.keys(tablas).forEach((k) => delete tablas[k]);

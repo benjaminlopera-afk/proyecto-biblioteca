@@ -146,7 +146,7 @@ VALUES (
   'Bibliotecario de Turno',
   'biblioteca@gmail.com',
   '3000000000',
-  crypt('admin123', gen_salt('bf'))
+  crypt('biblio123', gen_salt('bf'))
 )
 ON CONFLICT ("id_usuario") DO NOTHING;
 -- Lector de prueba para acceso al catálogo
@@ -155,8 +155,32 @@ VALUES (
   'LECTOR-001',
   'LECTOR',
   'Lector de Prueba',
-  'lector@test-biblioteca.edu',
+  'lector@gmail.com',
   '3100000001',
   crypt('lector123', gen_salt('bf'))
+)
+ON CONFLICT ("id_usuario") DO NOTHING;
+
+-- Auditor de prueba para reportes y trazabilidad
+INSERT INTO biblioteca.usuario ("id_usuario", "id_rol", "nombre", "correo", "telefono", "contrasena")
+VALUES (
+  'AUDITOR-001',
+  'AUDITOR',
+  'Auditor de Prueba',
+  'auditor@gmail.com',
+  '3100000002',
+  crypt('auditor123', gen_salt('bf'))
+)
+ON CONFLICT ("id_usuario") DO NOTHING;
+
+-- Administrador de prueba para gestión de usuarios y roles
+INSERT INTO biblioteca.usuario ("id_usuario", "id_rol", "nombre", "correo", "telefono", "contrasena")
+VALUES (
+  'ADMIN-001',
+  'ADMIN',
+  'Administrador de Prueba',
+  'admin@gmail.com',
+  '3100000003',
+  crypt('admin123', gen_salt('bf'))
 )
 ON CONFLICT ("id_usuario") DO NOTHING;

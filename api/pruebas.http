@@ -9,18 +9,18 @@ POST {{baseUrl}}/login
 Content-Type: application/json
 
 {
-  "id_usuario": "BIBLIO-001",
+  "correo": "biblioteca@gmail.com",
   "contrasena": "clave-incorrecta"
 }
 
-### 1.2 Login LECTOR (ajusta la contraseña si usas otra en tus datos de prueba)
+### 1.2 Login LECTOR
 # @name loginLector
 POST {{baseUrl}}/login
 Content-Type: application/json
 
 {
-  "id_usuario": "1000000001",
-  "contrasena": "lector2026"
+  "correo": "lector@gmail.com",
+  "contrasena": "lector123"
 }
 
 ### 1.3 Login BIBLIOTECARIO
@@ -29,8 +29,8 @@ POST {{baseUrl}}/login
 Content-Type: application/json
 
 {
-  "id_usuario": "BIBLIO-001",
-  "contrasena": "biblio2026"
+  "correo": "biblioteca@gmail.com",
+  "contrasena": "biblio123"
 }
 
 ### 1.4 Login ADMINISTRADOR
@@ -39,8 +39,8 @@ POST {{baseUrl}}/login
 Content-Type: application/json
 
 {
-  "id_usuario": "ADMIN-001",
-  "contrasena": "admin2026"
+  "correo": "admin@gmail.com",
+  "contrasena": "admin123"
 }
 
 ### 1.5 Login AUDITOR
@@ -49,8 +49,8 @@ POST {{baseUrl}}/login
 Content-Type: application/json
 
 {
-  "id_usuario": "AUDITOR-001",
-  "contrasena": "auditor2026"
+  "correo": "auditor@gmail.com",
+  "contrasena": "auditor123"
 }
 
 @tokenLector = {{loginLector.response.body.token}}
