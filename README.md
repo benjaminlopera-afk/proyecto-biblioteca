@@ -266,5 +266,7 @@ GROUP BY estado;
 | **Análisis `S18**` | Formalización de claves candidatas y dependencias funcionales en `Entregas/S18/S18-dependencias.md`. |
 | **Hito 2 (`S14–S16`)** | Esquema inicial, scripts ETL (`S14-carga-*`, `S15-carga-prestamos.sql`), datasets semilla/propios y reportes SQL (`S15-reportes.sql`). |
 
-```
+## 5. Video demostrativo
+https://drive.google.com/file/d/16jlu5KqMwuznlKAK4jfmOhPFZl8seClG/view?usp=drivesdk
 
+```
